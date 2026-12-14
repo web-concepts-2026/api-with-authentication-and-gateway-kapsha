@@ -20,6 +20,7 @@
   "homepage": "https://github.com/web-concepts-2026/api-with-authentication-and-gateway-kapsha#readme",
   "dependencies": {
     "@fastify/static": "^11.0.0",
+    "dotenv": "^18.0.10",
     "fastify": "^5.12.9"
   }
 }

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const path = require('node:path');
 const fastify = require('fastify')({ logger: false });
 
