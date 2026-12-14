@@ -1,10 +1,63 @@
-const API_URL = 'https://http-api-1.zavhorodnii.org/api/products';
+const TOKEN_KEY = 'token';
 const LIMIT = 10;
 
 let productList;
 let prevBtn;
 let nextBtn;
 let pageInfo;
+
+function getPayload(token) {
+  const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(atob(base64));
+}
+
+function showLogin() {
+  document.getElementById('login-section').hidden = false;
+  document.getElementById('app').hidden = true;
+}
+
+function showApp() {
+  document.getElementById('login-section').hidden = true;
+  document.getElementById('app').hidden = false;
+
+  const token = localStorage.getItem(TOKEN_KEY);
+  try {
+    document.getElementById('user-name').textContent = getPayload(token).login;
+  } catch {
+    logout();
+  }
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  showLogin();
+}
+
+async function doLogin(event) {
+  event.preventDefault();
+
+  const login = event.target.login.value;
+  const password = event.target.password.value;
+  const loginError = document.getElementById('login-error');
+
+  const response = await fetch ('/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login, password })
+  });
+
+  if (!response.ok) {
+    loginError.textContent = 'Wrong login or password';
+    loginError.hidden = false;
+    return;
+  }
+
+  const { token } = await response.json();
+  localStorage.setItem(TOKEN_KEY, token);
+  loginError.hidden = true;
+  showApp();
+  loadProducts(1);
+}
 
 function start() {
   productList = document.getElementById('products');
@@ -21,7 +74,15 @@ function start() {
     loadProducts(currentPage + 1);
   });
 
-  loadProducts(1);
+  document.getElementById('login-form').addEventListener('submit', doLogin);
+  document.getElementById('logout-btn').addEventListener('click', logout);
+
+  if (localStorage.getItem(TOKEN_KEY)) {
+    showApp();
+    loadProducts(1);
+  } else {
+    showLogin();
+  }
 }
 
 if (document.readyState === 'loading') {
@@ -117,7 +178,15 @@ function createCard(product) {
 
 async function loadProducts(page) {
   try {
-    const response = await fetch(API_URL + '?page=' + page + '&limit=' + LIMIT);
+    const response = await fetch('/api/items?page=' + page + '&limit=' + LIMIT, {
+      headers: { Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) }
+    });
+
+    if (response.status === 401) {
+      logout();
+      return;
+    }
+
     if (!response.ok) {
       throw new Error('Request failed');
     }

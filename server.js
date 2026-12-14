@@ -42,6 +42,28 @@ fastify.register(async (api) => {
   api.get('/test', async (request) => {
     return { ok: true, user: request.user };
   });
+
+  api.get('/items', async (request, reply) => {
+    const url = new URL('/api/products', process.env.API_BASE_URL);
+
+    for (const key of ['page', 'limit']) {
+      if (request.query[key] !== undefined) {
+        url.searchParams.set(key, request.query[key]);
+      }
+    }
+
+    try {
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        return reply.code(502).send({ error: 'APi answered with mistake' });
+      }
+
+      return await response.json();
+    } catch {
+      return reply.code(502).send({ error: 'API does not amswer' });
+    }
+  })
 }, { prefix: '/api' });
 
 fastify.register(require('@fastify/static'), {
